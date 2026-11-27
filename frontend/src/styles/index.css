@@ -1,0 +1,231 @@
+@import '@fontsource-variable/manrope';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ───────────── Colour tokens ─────────────
+   Light: warm paper, deep navy actions, brass-gold accents (from the GENTLEMAN logo).
+   Dark:  graphite surfaces, gold becomes the action colour. */
+@layer base {
+  :root {
+    --c-canvas: 247 244 238;
+    --c-surface: 255 255 255;
+    --c-muted: 240 236 228;
+    --c-photo: 236 232 225;
+    --c-ink: 24 26 31;
+    --c-sub: 112 106 97;
+    --c-line: 229 223 212;
+    --c-primary: 22 35 59;
+    --c-on-primary: 255 255 255;
+    --c-brand: 22 35 59;
+    --c-gold: 184 138 62;
+    --c-gold-dark: 139 100 33;
+    --c-gold-soft: 245 236 216;
+    --c-sale: 176 42 32;
+    --c-danger: 176 42 32;
+    --c-danger-soft: 250 230 226;
+    --c-ok: 32 112 72;
+    --c-ok-soft: 224 242 231;
+    --c-warn: 146 92 10;
+    --c-warn-soft: 251 239 214;
+    /* Telegram safe areas (set by telegram-web-app.js inside Telegram, 0 elsewhere). */
+    --safe-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+    color-scheme: light;
+  }
+
+  html.dark {
+    --c-canvas: 14 16 20;
+    --c-surface: 23 26 32;
+    --c-muted: 33 37 45;
+    --c-photo: 222 217 208;
+    --c-ink: 238 234 226;
+    --c-sub: 156 151 142;
+    --c-line: 46 51 61;
+    --c-primary: 203 160 84;
+    --c-on-primary: 20 22 27;
+    --c-brand: 30 44 72;
+    --c-gold: 203 160 84;
+    --c-gold-dark: 222 186 118;
+    --c-gold-soft: 52 43 26;
+    --c-sale: 240 120 108;
+    --c-danger: 240 120 108;
+    --c-danger-soft: 62 30 28;
+    --c-ok: 110 200 150;
+    --c-ok-soft: 24 52 38;
+    --c-warn: 232 182 96;
+    --c-warn-soft: 58 44 18;
+    color-scheme: dark;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    overflow-x: hidden;
+    min-height: var(--tg-viewport-stable-height, 100dvh);
+    font-feature-settings: 'tnum' 1, 'ss01' 1;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.01em;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-gold));
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* prevents iOS zoom on focus */
+  }
+  @media (min-width: 768px) {
+    input,
+    select,
+    textarea {
+      font-size: 14px;
+    }
+  }
+
+  ::selection {
+    background: rgb(var(--c-gold) / 0.3);
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Buttons: one motion language everywhere — lift on hover, press on tap. */
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-all duration-200 ease-soft hover:-translate-y-px active:translate-y-0 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-on-primary shadow-[0_6px_16px_-8px_rgb(var(--c-primary)/0.7)] hover:brightness-110;
+  }
+  .btn-gold {
+    @apply btn bg-gold text-[#15171C] shadow-[0_6px_16px_-8px_rgb(var(--c-gold)/0.9)] hover:brightness-105;
+  }
+  .btn-outline {
+    @apply btn border border-line bg-surface text-ink hover:border-ink/40;
+  }
+  .btn-danger {
+    @apply btn bg-danger text-white hover:brightness-110;
+  }
+  .btn-sm {
+    @apply min-h-[36px] rounded-md px-3 text-[13px];
+  }
+  .icon-btn {
+    @apply grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink/80 transition duration-200 hover:bg-muted hover:text-ink active:scale-90;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-ink outline-none transition duration-200 placeholder:text-sub/70 focus:border-gold focus:ring-2 focus:ring-gold/20;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-semibold text-ink;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .chip {
+    @apply inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-medium text-ink transition duration-200 hover:border-ink/40;
+  }
+  .chip-active {
+    @apply border-primary bg-primary text-on-primary hover:border-primary;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-gold-dark;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .table-base {
+    @apply w-full text-left text-[13.5px];
+  }
+  .table-base th {
+    @apply whitespace-nowrap border-b border-line px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-sub;
+  }
+  .table-base td {
+    @apply border-b border-line/70 px-3 py-2.5 align-middle;
+  }
+  .table-base tbody tr {
+    @apply transition-colors duration-150 hover:bg-muted/50;
+  }
+  .skeleton {
+    @apply animate-shimmer rounded-lg;
+    background: linear-gradient(90deg, rgb(var(--c-muted)) 25%, rgb(var(--c-line)) 37%, rgb(var(--c-muted)) 63%);
+    background-size: 400% 100%;
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: var(--safe-top);
+  }
+  .pb-safe {
+    padding-bottom: var(--safe-bottom);
+  }
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* Scroll-reveal: elements start hidden and rise in once (see <Reveal>). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* People who ask their system for less motion get instant transitions everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Leaflet sits below headers, sheets and windows. */
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 10 !important;
+}
+.leaflet-container {
+  font-family: inherit;
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Placeholder GENTLEMAN emblem (gold crown, shield, letter G on a dark background).
+       Replace this file with the original logo — see README "Brand logo". -->
+  <rect width="64" height="64" rx="14" fill="#171717"/>
+  <path d="M20 15l5 6 7-9 7 9 5-6-2 11H22z" fill="#D6A64A"/>
+  <path d="M19 29h26v9c0 9-6 14-13 17-7-3-13-8-13-17z" fill="none" stroke="#D6A64A" stroke-width="2.6"/>
+  <text x="32" y="47" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="17" fill="#D6A64A">G</text>
+</svg>

@@ -1,0 +1,47 @@
+# Render Blueprint — one web service serves the API, the built frontend and the Telegram bot.
+# Render dashboard → New → Blueprint → pick this repository.
+# Values marked "sync: false" are typed in once in the Render dashboard (they are secrets).
+services:
+  - type: web
+    name: gentleman-demo
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --prefix backend --omit=dev && npm ci --prefix frontend && npm run build --prefix frontend
+    startCommand: node backend/src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Demo deployment: "development" lets the server fill an empty database with demo data
+      # automatically on first start. Use "production" for a real store.
+      - key: NODE_ENV
+        value: development
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_AUTH_ENABLED
+        value: "true"
+      - key: AUTO_SEED
+        value: "true"
+      - key: RUN_BOT_IN_SERVER
+        value: "true"
+      - key: REPORT_TIME
+        value: "22:00"
+      - key: REPORT_WEEKDAY
+        value: "0"
+      - key: JWT_SECRET
+        generateValue: true
+      # ── secrets, entered in the dashboard ──
+      - key: MONGODB_URI
+        sync: false
+      - key: BOT_TOKEN
+        sync: false
+      - key: WEB_APP_URL
+        sync: false
+      - key: SEED_SUPERADMIN_PASSWORD
+        sync: false
+      - key: SEED_ADMIN1_PASSWORD
+        sync: false
+      - key: SEED_ADMIN2_PASSWORD
+        sync: false
