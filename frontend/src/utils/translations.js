@@ -197,7 +197,8 @@ const uz = {
   'footer.contacts': "Bog'lanish",
   'footer.delivery': 'Yetkazib berish',
   'footer.demoNote': "Demo loyiha — haqiqiy savdo amalga oshirilmaydi.",
-  'footer.staff': 'Xodimlar uchun kirish',
+  'footer.staff': 'Adminlar uchun kirish',
+  'footer.staffHint': 'Admin va super admin paneli',
 };
 
 const en = {
@@ -398,6 +399,7 @@ const en = {
   'footer.delivery': 'Delivery',
   'footer.demoNote': 'Demo project — no real sales take place.',
   'footer.staff': 'Staff sign-in',
+  'footer.staffHint': 'Admin and Super Admin dashboards',
 };
 
 export const translations = { uz, en };

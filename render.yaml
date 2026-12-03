@@ -22,6 +22,9 @@ services:
         value: "true"
       - key: DEMO_AUTH_ENABLED
         value: "true"
+      # Shows the password-less "Admin" / "Super admin" demo buttons to everyone (demo only!).
+      - key: DEMO_STAFF_LOGIN
+        value: "true"
       - key: AUTO_SEED
         value: "true"
       - key: RUN_BOT_IN_SERVER

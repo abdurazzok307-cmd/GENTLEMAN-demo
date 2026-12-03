@@ -19,6 +19,9 @@ const env = {
 
   demoMode: bool(process.env.DEMO_MODE, true),
   demoAuthEnabled: bool(process.env.DEMO_AUTH_ENABLED, true),
+  // Public demo: the "Admin" / "Super admin" buttons on /staff/login work from anywhere (not only localhost).
+  // Anyone with the link can then open the dashboards without a password — demo deployments only.
+  demoStaffLogin: bool(process.env.DEMO_STAFF_LOGIN, false),
   autoSeed: bool(process.env.AUTO_SEED, true),
 
   seed: {

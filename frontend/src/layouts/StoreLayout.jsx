@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Clock, Facebook, Heart, Home, Instagram, LayoutGrid, MapPin, Phone, Search, Send, ShoppingBag, User, X } from 'lucide-react';
+import { ArrowRight, Clock, Facebook, Heart, Home, Instagram, LayoutGrid, MapPin, Phone, Search, Send, ShieldCheck, ShoppingBag, User, X } from 'lucide-react';
 import api from '../services/api';
 import { Avatar, Logo, Rating, Spinner, useOverlay } from '../components/ui';
 import { ProductLink } from '../components/ProductCard';
@@ -294,6 +294,18 @@ function Footer() {
           <p className="text-sm">{settings.deliveryInfo}</p>
         </div>
       </div>
+      <div className="container-page pb-6">
+        <Link to="/staff/login" className="group flex items-center gap-3 rounded-2xl border border-[#CBA054]/35 bg-white/[0.04] p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[#CBA054] hover:bg-white/[0.07] sm:max-w-md">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#CBA054]/15 text-[#CBA054]">
+            <ShieldCheck size={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-white">{t('footer.staff')}</span>
+            <span className="block truncate text-xs text-white/50">{t('footer.staffHint')}</span>
+          </span>
+          <span className="text-lg text-white/40 transition group-hover:translate-x-0.5 group-hover:text-[#CBA054]">→</span>
+        </Link>
+      </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-4 text-xs text-white/55">
           <span>© {new Date().getFullYear()} GENTLEMAN. {t('footer.demoNote')}</span>
@@ -307,11 +319,7 @@ function Footer() {
                   </button>
                 ))}
             </span>
-            {!isTelegram && (
-              <Link to="/staff/login" className="hover:text-white">
-                {t('footer.staff')}
-              </Link>
-            )}
+
           </span>
         </div>
       </div>

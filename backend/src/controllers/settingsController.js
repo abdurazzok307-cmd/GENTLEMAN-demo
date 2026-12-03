@@ -26,6 +26,7 @@ const publicView = (s) => ({
   lowStockThreshold: s.lowStockThreshold,
   demoMode: env.demoMode,
   demoAuthEnabled: env.demoAuthEnabled,
+  demoStaffLogin: env.demoAuthEnabled && env.demoStaffLogin && !env.isProduction,
   translationEnabled: Boolean(env.googleTranslateKey),
 });
 

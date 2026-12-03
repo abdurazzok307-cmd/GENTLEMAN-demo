@@ -85,9 +85,9 @@ export function StaffLogin() {
   const { staff, loading, loginStaff, demoStaffLogin, telegramStaffLogin } = useAuth();
   const tgTried = useRef(false);
   const { settings } = useShop();
-  // Demo buttons: only on the developer's own machine and only while demo sign-in is enabled on the server.
+  // Demo buttons: when the server allows public demo staff sign-in (DEMO_STAFF_LOGIN), or on the developer's own machine.
   const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-  const showDemo = isLocal && settings?.demoAuthEnabled;
+  const showDemo = settings?.demoStaffLogin || (isLocal && settings?.demoAuthEnabled);
   const navigate = useNavigate();
   const location = useLocation();
   // Page the staff member was going to (e.g. an order opened from a Telegram notification).
@@ -141,11 +141,12 @@ export function StaffLogin() {
   };
   // Inside Telegram, try the linked account automatically once.
   useEffect(() => {
-    if (isTelegram && !loading && !staff && !tgTried.current) {
+    // In demo mode the person picks a role, so skip it unless a specific page (e.g. an order from a bot message) was requested.
+    if (isTelegram && settings && !loading && !staff && !tgTried.current && (from || !showDemo)) {
       tgTried.current = true;
       viaTelegram(true);
     }
-  }, [loading, staff]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, staff, settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const demo = async (role) => {
     setBusy(true);
@@ -163,58 +164,71 @@ export function StaffLogin() {
   if (staff) return <Navigate to={staffTarget(staff.role, from)} replace />;
 
   return (
-    <div className="grid min-h-[100dvh] place-items-center bg-brand px-4 py-8">
-      <div className="w-full max-w-sm animate-pop-in">
-        <div className="mb-6 text-center text-white">
-          <Logo size={60} withText={false} />
+    <div className="relative min-h-[100dvh] overflow-hidden bg-brand px-4 py-8 text-white">
+      {/* soft gold glow */}
+      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-[#CBA054]/15 blur-3xl" />
+      <div className="relative mx-auto w-full max-w-sm animate-pop-in">
+        <div className="mb-6 text-center">
+          <Logo size={56} withText={false} />
           <h1 className="mt-3 font-display text-2xl font-bold tracking-[0.14em]">GENTLEMAN</h1>
-          <p className="mt-1 text-sm text-white/60">Boshqaruv paneli · Панель управления</p>
+          <p className="mt-1 text-sm text-white/60">Xodimlar uchun kirish · Вход для сотрудников</p>
         </div>
-        <form onSubmit={submit} className="space-y-4 rounded-2xl bg-surface p-6 text-ink shadow-pop">
+
+        <form onSubmit={submit} className="space-y-4 rounded-2xl bg-surface p-5 text-ink shadow-pop sm:p-6">
           {error && <ErrorBox message={error} />}
           <Field label="Login · Логин">
-            <input className="input" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} autoComplete="username" autoCapitalize="none" required autoFocus />
+            <input className="input" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} autoComplete="username" autoCapitalize="none" placeholder="admin1" required autoFocus={!isTelegram} />
           </Field>
           <Field label="Parol · Пароль">
             <div className="relative">
-              <input className="input pr-11" type={show ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="current-password" required />
+              <input className="input pr-11" type={show ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="current-password" placeholder="••••••••" required />
               <button type="button" onClick={() => setShow((v) => !v)} aria-label="Parolni ko'rsatish" className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-sub hover:text-ink">
                 {show ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
           </Field>
           <button type="submit" className="btn-primary w-full" disabled={busy}>
-            {busy ? 'Kirilmoqda…' : 'Kirish · Войти'}
+            <Lock size={16} /> {busy ? 'Kirilmoqda…' : 'Kirish · Войти'}
           </button>
+          {isTelegram && (
+            <button type="button" disabled={busy} onClick={() => viaTelegram(false)} className="btn w-full bg-[#2AABEE] text-white hover:brightness-105">
+              <Send size={16} /> Telegram orqali kirish
+            </button>
+          )}
         </form>
-        {isTelegram && (
-          <button type="button" disabled={busy} onClick={() => viaTelegram(false)} className="btn mt-4 w-full bg-[#2AABEE] text-white hover:brightness-105">
-            <Send size={17} /> Telegram orqali kirish · Войти через Telegram
-          </button>
-        )}
+
         {showDemo && (
-          <div className="mt-4 animate-rise rounded-2xl border border-dashed border-[#CBA054]/60 bg-white/[0.06] p-4 text-white">
-            <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#CBA054]">
-              <FlaskConical size={15} /> Demo kirish · только localhost
+          <section className="mt-6 animate-rise">
+            <div className="mb-3 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#CBA054]">
+              <span className="h-px flex-1 bg-white/15" />
+              <FlaskConical size={14} /> Demo kirish
+              <span className="h-px flex-1 bg-white/15" />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" disabled={busy} onClick={() => demo('ADMIN')} className="flex flex-col items-center gap-1 rounded-xl bg-white/10 px-3 py-3 text-sm font-bold transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 active:scale-95 disabled:opacity-50">
-                <UserCog size={20} className="text-[#CBA054]" />
-                Admin
-                <span className="text-[11px] font-medium text-white/55">admin1</span>
-              </button>
-              <button type="button" disabled={busy} onClick={() => demo('SUPER_ADMIN')} className="flex flex-col items-center gap-1 rounded-xl bg-white/10 px-3 py-3 text-sm font-bold transition duration-200 hover:-translate-y-0.5 hover:bg-white/15 active:scale-95 disabled:opacity-50">
-                <ShieldCheck size={20} className="text-[#CBA054]" />
-                Super admin
-                <span className="text-[11px] font-medium text-white/55">superadmin</span>
-              </button>
+            <div className="grid gap-2.5">
+              {[
+                { role: 'ADMIN', icon: UserCog, title: 'Oddiy admin', sub: 'Buyurtmalar · mahsulotlar · ombor' },
+                { role: 'SUPER_ADMIN', icon: ShieldCheck, title: 'Super admin', sub: 'Statistika · hisobotlar · adminlar' },
+              ].map(({ role, icon: Icon, title, sub }) => (
+                <button key={role} type="button" disabled={busy} onClick={() => demo(role)} className="group flex w-full items-center gap-3.5 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#CBA054]/60 hover:bg-white/10 active:scale-[0.98] disabled:opacity-50">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#CBA054]/15 text-[#CBA054]">
+                    <Icon size={21} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold">{title}</span>
+                    <span className="block truncate text-xs text-white/55">{sub}</span>
+                  </span>
+                  <span className="text-lg text-white/40 transition group-hover:translate-x-0.5 group-hover:text-[#CBA054]">→</span>
+                </button>
+              ))}
             </div>
-            <p className="mt-3 text-center text-[11px] text-white/50">Parolsiz kirish faqat sinov uchun. Haqiqiy serverda bu tugmalar chiqmaydi.</p>
-          </div>
+            <p className="mt-2.5 text-center text-[11px] leading-relaxed text-white/45">Parolsiz kirish faqat demo uchun. Haqiqiy do'konda bu tugmalar bo'lmaydi.</p>
+          </section>
         )}
-        <p className="mt-4 text-center text-xs text-white/55">
-          <Link to="/" className="font-semibold text-[#CBA054] hover:underline">← Do'konga qaytish · В магазин</Link>
-        </p>
+
+        <Link to="/" className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 px-4 py-3 text-sm font-semibold text-white/80 transition hover:border-white/30 hover:bg-white/5 hover:text-white">
+          <ArrowLeft size={16} /> Mijoz sahifasiga qaytish
+        </Link>
+        <p className="mt-3 text-center text-[11px] text-white/40">Do'kon, katalog va buyurtma berish · Магазин для покупателей</p>
       </div>
     </div>
   );

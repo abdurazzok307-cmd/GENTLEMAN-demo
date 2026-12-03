@@ -68,8 +68,8 @@ const login = asyncHandler(async (req, res) => {
  */
 const demoStaff = asyncHandler(async (req, res) => {
   if (!env.demoAuthEnabled || env.isProduction) throw new ApiError(403, 'Demo authentication is disabled');
-  // Password-less STAFF sign-in only from this computer — never through a public tunnel.
-  if (!isLocalRequest(req)) throw new ApiError(403, 'Demo staff sign-in is available on localhost only');
+  // Password-less STAFF sign-in: from this computer, or from anywhere when DEMO_STAFF_LOGIN=true (public demo).
+  if (!env.demoStaffLogin && !isLocalRequest(req)) throw new ApiError(403, 'Demo staff sign-in is available on localhost only');
   const role = req.body.role === ROLES.SUPER_ADMIN ? ROLES.SUPER_ADMIN : req.body.role === ROLES.ADMIN ? ROLES.ADMIN : null;
   if (!role) throw new ApiError(400, 'role must be ADMIN or SUPER_ADMIN');
 
