@@ -371,25 +371,26 @@ function ProductView({ slug, inWindow, onNavigateAway }) {
 
       <div className="px-4 pb-6 md:px-6">
         <section className="mt-8 border-t border-line pt-6">
-          <div className="mb-4 flex items-baseline justify-between gap-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="font-display text-xl font-bold">{t('product.reviews')}</h2>
             <Rating value={product.rating} count={product.reviewCount} size="lg" countLabel={t('product.reviewsCount', { n: product.reviewCount })} />
           </div>
           {reviews.length === 0 ? (
             <p className="text-sm text-sub">{t('product.noReviews')}</p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            // Horizontal, swipeable strip: equal cards, the next one peeks in to invite scrolling.
+            <ul className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 pb-1 md:-mx-6 md:scroll-px-6 md:px-6">
               {reviews.map((r) => (
-                <li key={r._id} className="rounded-xl border border-line bg-surface p-4">
+                <li key={r._id} className="flex w-[78%] max-w-[300px] shrink-0 snap-start flex-col rounded-xl border border-line bg-surface p-4 sm:w-[300px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold">{r.authorName}</span>
-                    <span className="flex gap-0.5" aria-label={`${r.rating} / 5`}>
+                    <span className="truncate text-sm font-bold">{r.authorName}</span>
+                    <span className="flex shrink-0 gap-0.5" aria-label={`${r.rating} / 5`}>
                       {[1, 2, 3, 4, 5].map((n) => (
                         <Star key={n} size={13} className={n <= r.rating ? 'fill-gold text-gold' : 'text-line'} />
                       ))}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink/80">{tr(r.text)}</p>
+                  <p className="mt-1.5 line-clamp-5 flex-1 text-[13.5px] leading-relaxed text-ink/80">{tr(r.text)}</p>
                   <p className="mt-2 text-[11px] text-sub">{formatDate(r.createdAt)}</p>
                 </li>
               ))}
