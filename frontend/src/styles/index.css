@@ -229,3 +229,10 @@
 .leaflet-container {
   font-family: inherit;
 }
+
+/* Dashboard: grid/flex children may shrink below their content width, so wide tables
+   scroll inside their card instead of stretching the whole page on phones. */
+.dash-main .grid > *,
+.dash-main .card {
+  min-width: 0;
+}

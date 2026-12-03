@@ -7,7 +7,7 @@ import { useUi } from '../../context/UiContext';
 import { useDebounced, useFetch } from '../../hooks/useFetch';
 import { PageHeader, Panel, StatCard } from '../../layouts/DashboardLayout';
 import { Badge, EmptyState, ErrorBox, Field, Modal, PageLoader, StatusBadge, Toggle } from '../../components/ui';
-import { SearchInput, Select } from './Shared';
+import { OrderCards, SearchInput, Select } from './Shared';
 import { cx, formatDateTime, formatPrice, imageUrl } from '../../utils/format';
 
 // ───────────────────────────── Dashboard ─────────────────────────────
@@ -28,7 +28,8 @@ export function AdminDashboard() {
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Panel title={tt("So'nggi buyurtmalar", 'Последние заказы')} action={<Link to="/admin/orders" className="text-[13px] font-bold text-gold-dark">{tt('Barchasi', 'Все')} →</Link>}>
-          <div className="overflow-x-auto">
+          <OrderCards orders={data.recentOrders} base="/admin" statusLabel={statusLabel} tt={tt} inset />
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-base min-w-[480px]">
               <thead><tr><th>{tt('Buyurtma', 'Заказ')}</th><th>{tt('Mijoz', 'Клиент')}</th><th>{tt('Summa', 'Сумма')}</th><th>{tt('Holat', 'Статус')}</th></tr></thead>
               <tbody>

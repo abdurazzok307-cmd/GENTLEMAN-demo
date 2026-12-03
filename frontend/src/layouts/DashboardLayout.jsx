@@ -172,7 +172,7 @@ function DashboardLayout() {
           </div>
         )}
 
-        <main key={location.pathname} className="mx-auto w-full max-w-[1400px] animate-[rise_.4s_cubic-bezier(0.22,0.61,0.36,1)_backwards] px-4 py-5 sm:px-6 sm:py-6">
+        <main key={location.pathname} className="dash-main mx-auto w-full min-w-0 max-w-[1400px] animate-[rise_.4s_cubic-bezier(0.22,0.61,0.36,1)_backwards] px-4 py-5 sm:px-6 sm:py-6">
           <Outlet />
         </main>
       </div>

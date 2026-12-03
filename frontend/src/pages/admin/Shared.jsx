@@ -3,7 +3,7 @@
 // All texts are Uzbek / Russian via tt(uz, ru).
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Camera, Check, Eye, EyeOff, FlaskConical, Link2, Lock, Pencil, Plus, Search, Send, ShieldCheck, Star, Trash2, Unlink, UserCog } from 'lucide-react';
+import { ArrowLeft, Camera, Check, ChevronRight, Eye, EyeOff, FlaskConical, Link2, Lock, Pencil, Plus, Search, Send, ShieldCheck, Star, Trash2, Unlink, UserCog } from 'lucide-react';
 import { isTelegram, tg } from '../../telegram/telegram';
 import api, { errorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -19,7 +19,7 @@ export const useBase = () => (useLocation().pathname.startsWith('/super') ? '/su
 
 export function SearchInput({ value, onChange, placeholder }) {
   return (
-    <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 transition focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20 sm:max-w-xs">
+    <div className="flex w-full min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 transition focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20 sm:max-w-xs">
       <Search size={16} className="text-sub" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="h-10 w-full bg-transparent outline-none placeholder:text-sub/70" />
     </div>
@@ -27,10 +27,50 @@ export function SearchInput({ value, onChange, placeholder }) {
 }
 
 export const Select = ({ value, onChange, children, label }) => (
-  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="h-10 rounded-lg border border-line bg-surface px-3 text-ink outline-none transition focus:border-gold">
+  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="h-10 min-w-0 flex-1 basis-[calc(50%-0.25rem)] rounded-lg border border-line bg-surface px-3 text-ink outline-none transition focus:border-gold sm:flex-none sm:basis-auto">
     {children}
   </select>
 );
+
+/**
+ * Phone layout for order tables: one tappable card per order (tables hide on small screens).
+ * inset=true when placed inside a padded Panel, so rows run edge to edge like the table.
+ */
+export function OrderCards({ orders, base, statusLabel, tt, showCustomer = true, inset = false }) {
+  return (
+    <ul className={cx('divide-y divide-line md:hidden', inset && '-mx-4 sm:-mx-5')}>
+      {orders.map((o) => {
+        const qty = o.items ? o.items.reduce((sum, i) => sum + i.quantity, 0) : null;
+        return (
+          <li key={o._id}>
+            <Link to={`${base}/orders/${o._id}`} className="flex items-center gap-3 px-4 py-3 transition active:bg-muted sm:px-5">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="font-bold">{o.orderNumber}</span>
+                  <StatusBadge status={o.status} label={statusLabel(o.status)} />
+                </div>
+                {showCustomer ? (
+                  <div className="mt-1 truncate text-[13px] font-medium">{o.customerInfo.name}</div>
+                ) : (
+                  <div className="mt-1 truncate text-[13px]">{o.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}</div>
+                )}
+                <div className="mt-0.5 text-xs text-sub">
+                  {showCustomer && o.customerInfo.phone && <span className="block">{o.customerInfo.phone}</span>}
+                  {formatDateTime(o.createdAt)}
+                  {qty != null && ` · ${qty} ${tt('dona', 'шт.')}`}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="whitespace-nowrap text-[14px] font-bold">{formatPrice(o.total)}</div>
+              </div>
+              <ChevronRight size={17} className="shrink-0 text-sub" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export const ReadOnlyNote = ({ text }) => (
   <div className="mb-4 flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[13px] text-sub">
@@ -564,7 +604,38 @@ export function ProductsPage({ readOnly = false }) {
         {loading && !data ? (
           <PageLoader />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-line md:hidden">
+            {data?.items.map((p) => (
+              <li key={p._id} className="px-4 py-3">
+                <div className="flex gap-3">
+                  <img src={imageUrl(p.images[0])} alt="" className="h-[68px] w-[52px] shrink-0 rounded-lg bg-photo object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-1.5">
+                      <span className="line-clamp-2 flex-1 text-[14px] font-semibold leading-snug">{p.name}</span>
+                      {p.isFeatured && <Star size={13} className="mt-0.5 shrink-0 fill-gold text-gold" />}
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-sub">{p.category?.name} · {tt(`${p.soldCount} sotilgan`, `продано ${p.soldCount}`)}{p.reviewCount ? ` · ★ ${p.rating.toFixed(1)}` : ''}</div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span className="whitespace-nowrap text-[14px] font-bold">{formatPrice(p.price)}</span>
+                      {p.discountPercent > 0 && <span className="whitespace-nowrap text-xs text-sub line-through">{formatPrice(p.oldPrice)}</span>}
+                      {p.totalStock === 0 ? <Badge tone="red">{tt('Tugagan', 'Нет')}</Badge> : p.totalStock <= data.lowStockThreshold ? <Badge tone="amber">{p.totalStock} · {tt('kam', 'мало')}</Badge> : <Badge>{p.totalStock} {tt('dona', 'шт.')}</Badge>}
+                      {!p.isActive && <Badge>{tt('Nofaol', 'Скрыт')}</Badge>}
+                    </div>
+                  </div>
+                </div>
+                {!readOnly && (
+                  <div className="mt-2 flex justify-end gap-1 border-t border-line/60 pt-2">
+                    <button type="button" aria-label={tt('Tavsiya etilgan', 'Рекомендуемый')} onClick={() => patch(p, { isFeatured: !p.isFeatured }, p.isFeatured ? tt('Tavsiyalardan olindi', 'Убран из рекомендаций') : tt("Tavsiyalarga qo'shildi", 'Добавлен в рекомендации'))} className="icon-btn !h-9 !w-9"><Star size={16} className={p.isFeatured ? 'fill-gold text-gold' : 'text-sub'} /></button>
+                    <button type="button" aria-label={p.isActive ? tt('Yashirish', 'Скрыть') : tt("Ko'rsatish", 'Показать')} onClick={() => patch(p, { isActive: !p.isActive }, p.isActive ? tt('Mahsulot yashirildi', 'Товар скрыт') : tt('Mahsulot faollashtirildi', 'Товар активирован'))} className="icon-btn !h-9 !w-9">{p.isActive ? <EyeOff size={16} className="text-sub" /> : <Eye size={16} className="text-ok" />}</button>
+                    <Link to={`/admin/products/${p._id}/edit`} className="btn-outline btn-sm"><Pencil size={14} /> {tt('Tahrirlash', 'Изменить')}</Link>
+                    <button type="button" aria-label={tt("O'chirish", 'Удалить')} onClick={() => setToDelete(p)} className="icon-btn !h-9 !w-9 !text-danger hover:!bg-danger-soft"><Trash2 size={16} /></button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-base min-w-[780px]">
               <thead>
                 <tr>
@@ -612,8 +683,9 @@ export function ProductsPage({ readOnly = false }) {
                 ))}
               </tbody>
             </table>
-            {data?.items.length === 0 && <EmptyState title={tt('Mahsulot topilmadi', 'Товары не найдены')} text={tt("Qidiruv yoki filtrlarni o'zgartirib ko'ring.", 'Измените поиск или фильтры.')} />}
           </div>
+          {data?.items.length === 0 && <EmptyState title={tt('Mahsulot topilmadi', 'Товары не найдены')} text={tt("Qidiruv yoki filtrlarni o'zgartirib ko'ring.", 'Измените поиск или фильтры.')} />}
+          </>
         )}
       </Panel>
       <Pagination page={page} pages={data?.pages} onChange={setPage} />
@@ -654,7 +726,9 @@ export function OrdersPage() {
       {error && <ErrorBox message={error} onRetry={reload} retryLabel={tt('Qayta urinish', 'Повторить')} />}
       <Panel className="!p-0">
         {loading && !data ? <PageLoader /> : (
-          <div className="overflow-x-auto">
+          <>
+          {data && <OrderCards orders={data.items} base={base} statusLabel={statusLabel} tt={tt} />}
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-base min-w-[720px]">
               <thead><tr><th>{tt('Buyurtma', 'Заказ')}</th><th>{tt('Sana', 'Дата')}</th><th>{tt('Mijoz', 'Клиент')}</th><th>{tt('Soni', 'Кол-во')}</th><th>{tt('Summa', 'Сумма')}</th><th>{tt('Holat', 'Статус')}</th><th /></tr></thead>
               <tbody>
@@ -671,8 +745,9 @@ export function OrdersPage() {
                 ))}
               </tbody>
             </table>
-            {data?.items.length === 0 && <EmptyState title={tt('Buyurtma topilmadi', 'Заказы не найдены')} />}
           </div>
+          {data?.items.length === 0 && <EmptyState title={tt('Buyurtma topilmadi', 'Заказы не найдены')} />}
+          </>
         )}
       </Panel>
       <Pagination page={page} pages={data?.pages} onChange={setPage} />
@@ -732,18 +807,33 @@ export function OrderDetailPage({ readOnly = false }) {
         <div className="space-y-4">
           {!readOnly && open && (
             <Panel title={tt("Holatni o'zgartirish", 'Изменить статус')}>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2 sm:flex sm:flex-wrap">
                 {next.map((s, i) => (
-                  <button key={s} type="button" disabled={busy} onClick={() => change(s)} className={i === 0 ? 'btn-primary' : 'btn-outline'}>{actions[s]}</button>
+                  <button key={s} type="button" disabled={busy} onClick={() => change(s)} className={cx(i === 0 ? 'btn-primary' : 'btn-outline', 'w-full sm:w-auto')}>{actions[s]}</button>
                 ))}
-                <button type="button" disabled={busy} onClick={() => setCancelOpen(true)} className="btn border border-danger/30 text-danger hover:bg-danger-soft">{tt('Bekor qilish', 'Отменить заказ')}</button>
+                <button type="button" disabled={busy} onClick={() => setCancelOpen(true)} className="btn w-full border border-danger/30 text-danger hover:bg-danger-soft sm:w-auto">{tt('Bekor qilish', 'Отменить заказ')}</button>
               </div>
             </Panel>
           )}
           {order.status === 'CANCELLED' && <ErrorBox message={`${tt('Bekor qilingan', 'Отменён')}: ${order.cancelReason || '—'}. ${tt('Mahsulotlar omborga qaytarilgan.', 'Товары возвращены на склад.')}`} />}
 
           <Panel title={`${tt('Mahsulotlar', 'Товары')} (${order.items.reduce((s, i) => s + i.quantity, 0)})`}>
-            <div className="overflow-x-auto">
+            <ul className="-mx-4 divide-y divide-line border-y border-line sm:-mx-5 md:hidden">
+              {order.items.map((i) => (
+                <li key={`m${i.product}${i.size}${i.color}`} className="flex gap-3 px-4 py-3 sm:px-5">
+                  <img src={imageUrl(i.image)} alt="" className="h-16 w-12 shrink-0 rounded-lg bg-photo object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="line-clamp-2 text-[14px] font-semibold leading-snug">{i.name}</div>
+                    <div className="mt-0.5 text-xs text-sub">{i.size} · {i.color}</div>
+                    <div className="mt-1 flex items-baseline justify-between gap-2 text-[13px]">
+                      <span className="text-sub">{i.quantity} × {formatPrice(i.price)}</span>
+                      <span className="whitespace-nowrap font-bold">{formatPrice(i.lineTotal)}</span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="table-base min-w-[520px]">
                 <thead><tr><th>{tt('Mahsulot', 'Товар')}</th><th>{tt("O'lcham / rang", 'Размер / цвет')}</th><th>{tt('Narx', 'Цена')}</th><th>{tt('Soni', 'Кол-во')}</th><th className="text-right">{tt('Jami', 'Итого')}</th></tr></thead>
                 <tbody>
@@ -772,7 +862,7 @@ export function OrderDetailPage({ readOnly = false }) {
           <Panel title={tt('Mijoz va yetkazib berish', 'Клиент и доставка')}>
             <dl className="space-y-2 text-sm">
               {info(tt('Ism', 'Имя'), order.customerInfo.name)}
-              {info(tt('Telefon', 'Телефон'), order.customerInfo.phone)}
+              {info(tt('Telefon', 'Телефон'), <a href={`tel:${order.customerInfo.phone}`} className="font-semibold text-gold-dark underline-offset-2 hover:underline">{order.customerInfo.phone}</a>)}
               {info(tt('Manzil', 'Адрес'), order.customerInfo.address)}
               {order.customerInfo.notes && info(tt('Izoh', 'Комментарий'), order.customerInfo.notes)}
             </dl>
@@ -826,7 +916,26 @@ export function CustomersPage() {
       {error && <ErrorBox message={error} onRetry={reload} retryLabel={tt('Qayta urinish', 'Повторить')} />}
       <Panel className="!p-0">
         {loading && !data ? <PageLoader /> : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-line md:hidden">
+            {data?.items.map((c) => (
+              <li key={c._id}>
+                <Link to={`${base}/customers/${c._id}`} className="flex items-center gap-3 px-4 py-3 transition active:bg-muted">
+                  <Avatar name={c.fullName} size={38} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold">{c.fullName}</div>
+                    <div className="truncate text-xs text-sub">{c.phone || (c.telegramUsername ? `@${c.telegramUsername}` : c.login || 'Telegram')}</div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="whitespace-nowrap text-[14px] font-bold">{formatPrice(c.totalSpent)}</div>
+                    <div className="text-xs text-sub">{tt(`${c.ordersCount} ta buyurtma`, `заказов: ${c.ordersCount}`)}</div>
+                  </div>
+                  <ChevronRight size={17} className="shrink-0 text-sub" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-base min-w-[720px]">
               <thead><tr><th>{tt('Mijoz', 'Клиент')}</th><th>{tt('Telefon', 'Телефон')}</th><th>{tt("Ro'yxatdan o'tgan", 'Регистрация')}</th><th>{tt('Buyurtmalar', 'Заказы')}</th><th>{tt('Jami xarid', 'Сумма покупок')}</th><th>{tt('Oxirgi buyurtma', 'Последний заказ')}</th><th /></tr></thead>
               <tbody>
@@ -848,8 +957,9 @@ export function CustomersPage() {
                 ))}
               </tbody>
             </table>
-            {data?.items.length === 0 && <EmptyState title={tt('Mijoz topilmadi', 'Клиенты не найдены')} />}
           </div>
+          {data?.items.length === 0 && <EmptyState title={tt('Mijoz topilmadi', 'Клиенты не найдены')} />}
+          </>
         )}
       </Panel>
       <Pagination page={page} pages={data?.pages} onChange={setPage} />
@@ -873,7 +983,7 @@ export function CustomerDetailPage() {
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <Panel title={tt("Ma'lumotlar", 'Данные')}>
           <dl className="space-y-2 text-sm">
-            {info(tt('Telefon', 'Телефон'), customer.phone || '—')}
+            {info(tt('Telefon', 'Телефон'), customer.phone ? <a href={`tel:${customer.phone}`} className="font-semibold text-gold-dark">{customer.phone}</a> : '—')}
             {info(tt('Manzil', 'Адрес'), customer.address || '—')}
             {info('Login', customer.login || '—')}
             {info('Telegram', customer.telegramId ? `${customer.telegramUsername ? `@${customer.telegramUsername}` : customer.telegramId} (${customer.telegramVerified ? tt('tasdiqlangan', 'подтверждён') : tt('tekshirilmagan, demo', 'не проверен, демо')})` : '—')}
@@ -886,7 +996,8 @@ export function CustomerDetailPage() {
           </div>
         </Panel>
         <Panel title={tt('Buyurtmalar tarixi', 'История заказов')}>
-          <div className="-mx-4 overflow-x-auto sm:-mx-5">
+          <OrderCards orders={orders} base={base} statusLabel={statusLabel} tt={tt} showCustomer={false} inset />
+          <div className="-mx-4 hidden overflow-x-auto sm:-mx-5 md:block">
             <table className="table-base min-w-[520px]">
               <thead><tr><th className="!pl-5">{tt('Buyurtma', 'Заказ')}</th><th>{tt('Sana', 'Дата')}</th><th>{tt('Mahsulotlar', 'Товары')}</th><th>{tt('Summa', 'Сумма')}</th><th>{tt('Holat', 'Статус')}</th><th /></tr></thead>
               <tbody>
@@ -902,8 +1013,8 @@ export function CustomerDetailPage() {
                 ))}
               </tbody>
             </table>
-            {orders.length === 0 && <EmptyState title={tt("Bu mijozda hali buyurtma yo'q", 'У клиента пока нет заказов')} />}
           </div>
+          {orders.length === 0 && <EmptyState title={tt("Bu mijozda hali buyurtma yo'q", 'У клиента пока нет заказов')} />}
         </Panel>
       </div>
     </>
