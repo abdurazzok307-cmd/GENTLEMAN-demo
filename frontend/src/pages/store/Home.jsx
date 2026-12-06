@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, RefreshCw, ShieldCheck, Truck, Wand2 } from 'lucide-react';
 import api, { errorMessage } from '../../services/api';
 import { useShop } from '../../context/ShopContext';
 import { useUi } from '../../context/UiContext';
@@ -110,6 +110,18 @@ export default function Home() {
           </Link>
         </nav>
       )}
+
+      {/* Personal stylist */}
+      <Link to="/stylist" className="group mt-4 flex items-center gap-3.5 rounded-xl bg-brand p-4 text-white transition-transform duration-200 active:scale-[0.99] sm:p-5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#CBA054] text-[#15171C]">
+          <Wand2 size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#CBA054]">{t('stylist.eyebrow')}</span>
+          <span className="mt-0.5 block text-[15px] font-bold leading-snug sm:text-base">{t('stylist.ctaText')}</span>
+        </span>
+        <ArrowRight size={18} className="shrink-0 text-[#CBA054] transition-transform duration-200 group-hover:translate-x-1" />
+      </Link>
 
       {error && (
         <div className="mt-6">

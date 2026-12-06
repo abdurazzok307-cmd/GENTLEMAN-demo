@@ -13,6 +13,7 @@ const customers = require('../controllers/customerController');
 const admins = require('../controllers/adminsController');
 const settings = require('../controllers/settingsController');
 const translate = require('../services/translateService');
+const stylist = require('../services/stylistService');
 const { asyncHandler } = require('../utils/helpers');
 
 const router = express.Router();
@@ -51,6 +52,16 @@ router.get('/products/home', products.home);
 router.get('/products/facets', products.facets);
 router.get('/products/sections', products.sections);
 router.get('/products/:idOrSlug', products.getOne);
+
+// Personal stylist: outfits built from the products in stock (rule-based, no paid API).
+const stylistLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many requests, please wait a minute' } });
+router.post(
+  '/stylist',
+  stylistLimiter,
+  asyncHandler(async (req, res) => {
+    res.json(await stylist.suggestOutfits(req.body || {}));
+  })
+);
 
 // Machine translation (Uzbek → ru/en). Cached in MongoDB; limited per IP because the API is paid.
 const translateLimiter = rateLimit({ windowMs: 60 * 1000, limit: 40, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many translation requests' } });

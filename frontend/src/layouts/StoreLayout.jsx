@@ -175,6 +175,9 @@ function Header() {
             <Link to="/catalog?discount=1" className="shrink-0 text-sale">
               {t('nav.discounts')}
             </Link>
+            <NavLink to="/stylist" className="shrink-0 text-gold-dark">
+              {t('stylist.eyebrow')}
+            </NavLink>
           </nav>
 
           <button type="button" className={action} onClick={() => setSearchOpen(true)} aria-label={t('search.placeholder')}>

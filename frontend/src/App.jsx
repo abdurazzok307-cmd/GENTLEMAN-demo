@@ -5,6 +5,7 @@ import Home from './pages/store/Home';
 import Catalog from './pages/store/Catalog';
 import ProductPage, { ProductWindow } from './pages/store/ProductDetails';
 import Cart from './pages/store/Cart';
+import Stylist from './pages/store/Stylist';
 import Checkout, { OrderSuccess } from './pages/store/Checkout';
 import { CustomerSettings, Favorites, Login, NotFound, OrderDetails, Orders, Profile } from './pages/store/Account';
 import { CustomerDetailPage, CustomersPage, OrderDetailPage, OrdersPage, ProductsPage, StaffLogin } from './pages/admin/Shared';
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="catalog" element={<Catalog />} />
         <Route path="product/:slug" element={<ProductPage />} />
         <Route path="cart" element={<Cart />} />
+        <Route path="stylist" element={<Stylist />} />
         <Route path="checkout" element={<Checkout />} />
         <Route path="order-success/:id" element={<OrderSuccess />} />
         <Route path="favorites" element={<Favorites />} />

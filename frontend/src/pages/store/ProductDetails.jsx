@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Heart, Maximize2, PackageX, RefreshCw, ShieldCheck, ShoppingBag, Star, Truck, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Heart, Maximize2, PackageX, RefreshCw, ShieldCheck, ShoppingBag, Star, Truck, Wand2, X } from 'lucide-react';
 import api, { errorMessage } from '../../services/api';
 import { useShop } from '../../context/ShopContext';
 import { useUi } from '../../context/UiContext';
@@ -353,6 +353,22 @@ function ProductView({ slug, inWindow, onNavigateAway }) {
               </button>
             </div>
           </div>
+
+          {!soldOut && (
+            <Link
+              to={`/stylist?base=${product._id}${color ? `&color=${encodeURIComponent(color)}` : ''}`}
+              className="mt-5 flex items-center gap-3 rounded-xl border border-gold/40 bg-gold-soft/50 p-3 transition hover:border-gold"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand text-[#CBA054]">
+                <Wand2 size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-bold">{t('stylist.matchThis')}</span>
+                <span className="block text-[12px] text-sub">{t('stylist.ctaText')}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-sub" />
+            </Link>
+          )}
 
           <ul className="mt-5 space-y-2 text-[13px] text-sub">
             {perks.map(({ icon: Icon, text }) => (
