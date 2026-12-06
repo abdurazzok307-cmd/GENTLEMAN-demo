@@ -29,6 +29,8 @@ const storeSettingsSchema = new mongoose.Schema(
     },
     banners: { type: [bannerSchema], default: [] },
     lowStockThreshold: { type: Number, default: 15, min: 0 },
+    // Admins get a Telegram alert when one size/colour of a product drops to this many units (0 = only when sold out).
+    stockAlertThreshold: { type: Number, default: 2, min: 0 },
     currency: { type: String, default: 'UZS' },
     orderSeq: { type: Number, default: 0 },
     // Day keys (YYYY-MM-DD, Tashkent) of the last Telegram reports sent to Super Admins —

@@ -524,8 +524,8 @@ export function StoreSettingsPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { storeName, tagline, phone, address, workingHours, deliveryInfo, socials, lowStockThreshold } = form;
-      await api.put('/admin/settings', { storeName, tagline, phone, address, workingHours, deliveryInfo, socials, lowStockThreshold: Number(lowStockThreshold) });
+      const { storeName, tagline, phone, address, workingHours, deliveryInfo, socials, lowStockThreshold, stockAlertThreshold } = form;
+      await api.put('/admin/settings', { storeName, tagline, phone, address, workingHours, deliveryInfo, socials, lowStockThreshold: Number(lowStockThreshold), stockAlertThreshold: Number(stockAlertThreshold ?? 2) });
       toast(tt("Ma'lumotlar saqlandi", 'Данные сохранены'));
     } catch (err) {
       toast(errorMessage(err, tt("Saqlab bo'lmadi", 'Не удалось сохранить')), 'error');
@@ -556,6 +556,7 @@ export function StoreSettingsPage() {
         </Panel>
         <Panel title={tt('Ombor', 'Склад')}>
           <Field label={tt('«Kam qoldi» chegarasi (dona)', 'Порог «мало на складе» (шт.)')} hint={tt("Qoldig'i shu sondan kam yoki teng mahsulotlar «kam qolgan» deb belgilanadi.", 'Товары с остатком не больше этого числа помечаются как «мало».')}><input className="input !w-40" type="number" min="0" value={form.lowStockThreshold} onChange={(e) => setForm({ ...form, lowStockThreshold: e.target.value })} /></Field>
+          <Field label={tt('Telegram ogohlantirishi (dona)', 'Уведомление в Telegram (шт.)')} hint={tt("Mahsulotning biror o'lcham/rangi shu songacha kamaysa, adminlarga Telegram'da «tugayapti» xabari boradi. 0 — faqat butunlay tugaganda.", 'Когда размер/цвет товара уменьшается до этого числа, админам приходит уведомление в Telegram. 0 — только когда закончился.')}><input className="input !w-40" type="number" min="0" value={form.stockAlertThreshold ?? 2} onChange={(e) => setForm({ ...form, stockAlertThreshold: e.target.value })} /></Field>
         </Panel>
         <button type="submit" className="btn-primary" disabled={busy}>{tt('Saqlash', 'Сохранить')}</button>
       </form>

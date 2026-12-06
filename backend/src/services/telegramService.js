@@ -158,4 +158,57 @@ async function notifyNewOrder(order) {
   }
 }
 
-module.exports = { validateInitData, parseUnverifiedInitData, notifyNewOrder, orderText, orderKeyboard, money, esc, formatTime };
+/** Text of the "running out" alert: one line per size/colour that just reached the threshold. */
+function stockAlertText(alerts, lang = 'uz') {
+  const L = (uz, ru) => (lang === 'ru' ? ru : uz);
+  const lines = alerts.map((a) =>
+    a.left <= 0
+      ? `🔴 <b>${esc(a.name)}</b> — ${esc(a.size)} / ${esc(a.color)}: <b>${L('tugadi', 'закончился')}</b>`
+      : `🟠 <b>${esc(a.name)}</b> — ${esc(a.size)} / ${esc(a.color)}: <b>${L(`${a.left} dona qoldi`, `осталось ${a.left} шт.`)}</b>`
+  );
+  return [
+    `⚠️ <b>${L('Mahsulot tugayapti', 'Товар заканчивается')}</b>`,
+    '',
+    ...lines,
+    '',
+    L("Omborni to'ldirish kerak.", 'Нужно пополнить склад.'),
+  ].join('\n');
+}
+
+/** Sends the "running out" alert to the same people who get new orders. Never throws. */
+async function notifyStockAlerts(alerts) {
+  if (!env.botToken || !alerts || !alerts.length) return false;
+  try {
+    const User = require('../models/User');
+    const { Telegram, Markup } = require('telegraf');
+    const admins = await User.find({ role: 'ADMIN', isActive: true, staffTelegramId: { $type: 'string' } }).select('staffTelegramId lang').lean();
+    const recipients = new Map(admins.map((a) => [String(a.staffTelegramId), a.lang === 'ru' ? 'ru' : 'uz']));
+    if (env.adminChatId && !recipients.has(String(env.adminChatId))) recipients.set(String(env.adminChatId), 'uz');
+    if (!recipients.size) return false;
+
+    const telegram = new Telegram(env.botToken);
+    await Promise.all(
+      [...recipients].map(async ([chat, lang]) => {
+        const L = (uz, ru) => (lang === 'ru' ? ru : uz);
+        let keyboard = {};
+        if (isHttps(env.webAppUrl)) {
+          const label = L("📦 Omborni ochish", '📦 Открыть склад');
+          const url = alerts.length === 1 ? site(`/admin/products/${alerts[0].product}/edit`) : site('/admin/inventory');
+          const privateChat = !String(chat).startsWith('-');
+          keyboard = Markup.inlineKeyboard([[privateChat ? Markup.button.webApp(label, url) : Markup.button.url(label, url)]]);
+        }
+        try {
+          await telegram.sendMessage(chat, stockAlertText(alerts, lang), { parse_mode: 'HTML', ...keyboard });
+        } catch (err) {
+          console.error(`[telegram] stock alert to ${chat} failed:`, err.description || err.message);
+        }
+      })
+    );
+    return true;
+  } catch (err) {
+    console.error('[telegram] stock alert failed:', err.message);
+    return false;
+  }
+}
+
+module.exports = { validateInitData, parseUnverifiedInitData, notifyNewOrder, notifyStockAlerts, stockAlertText, orderText, orderKeyboard, money, esc, formatTime };

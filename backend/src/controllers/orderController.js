@@ -4,7 +4,7 @@ const StoreSettings = require('../models/StoreSettings');
 const { ORDER_STATUS, PENDING_STATUSES } = require('../utils/constants');
 const { ApiError, asyncHandler, isObjectId, escapeRegex, toInt, str, isValidPhone, normalizePhone, parseLocation } = require('../utils/helpers');
 const { createOrder, changeOrderStatus } = require('../services/orderService');
-const { notifyNewOrder } = require('../services/telegramService');
+const { notifyNewOrder, notifyStockAlerts } = require('../services/telegramService');
 const { startOfDay } = require('../services/analyticsService');
 
 /** CUSTOMER: demo checkout. No payment is processed. */
@@ -42,7 +42,8 @@ const create = asyncHandler(async (req, res) => {
   }
   if (touched) await req.user.save().catch(() => {});
 
-  notifyNewOrder(order); // fire-and-forget; never blocks or fails the order
+  // Fire-and-forget: Telegram never blocks or fails the order. The stock alert goes after the order message.
+  notifyNewOrder(order).then(() => notifyStockAlerts(order.$locals.stockAlerts));
   res.status(201).json({ order });
 });
 

@@ -32,13 +32,19 @@ function normalizeItems(rawItems) {
   return [...merged.values()];
 }
 
-/** Atomically takes `quantity` units from one size/color variant. Returns true on success. */
+/**
+ * Atomically takes `quantity` units from one size/color variant.
+ * Returns the units left in that variant afterwards, or null if there was not enough stock.
+ */
 async function reserveStock(productId, size, color, quantity) {
-  const res = await Product.updateOne(
+  const doc = await Product.findOneAndUpdate(
     { _id: productId, isActive: true, variants: { $elemMatch: { size, color, stock: { $gte: quantity } } } },
-    { $inc: { 'variants.$.stock': -quantity, totalStock: -quantity, soldCount: quantity } }
-  );
-  return res.modifiedCount === 1;
+    { $inc: { 'variants.$.stock': -quantity, totalStock: -quantity, soldCount: quantity } },
+    { new: true, projection: { variants: 1 } }
+  ).lean();
+  if (!doc) return null;
+  const variant = doc.variants.find((v) => v.size === size && v.color === color);
+  return variant ? variant.stock : 0;
 }
 
 /** Puts units back (order cancelled or order creation failed). */
@@ -111,12 +117,15 @@ async function createOrder({ customer, rawItems, customerInfo }) {
   });
 
   const reserved = [];
+  const settings = await StoreSettings.getMain();
+  const alertAt = settings.stockAlertThreshold ?? 2;
+  const stockAlerts = [];
   const rollback = () => Promise.all(reserved.map((i) => releaseStock(i.product, i.size, i.color, i.quantity)));
 
   for (const item of items) {
     // eslint-disable-next-line no-await-in-loop
-    const ok = await reserveStock(item.product, item.size, item.color, item.quantity);
-    if (!ok) {
+    const left = await reserveStock(item.product, item.size, item.color, item.quantity);
+    if (left === null) {
       // eslint-disable-next-line no-await-in-loop
       await rollback();
       throw new ApiError(409, `"${item.name}" (${item.size}, ${item.color}) has just gone out of stock`, {
@@ -126,6 +135,11 @@ async function createOrder({ customer, rawItems, customerInfo }) {
       });
     }
     reserved.push(item);
+    // Alert once when the threshold is crossed and once more when it sells out — not on every sale in between.
+    const crossed = left <= alertAt && left + item.quantity > alertAt;
+    if (crossed || left === 0) {
+      stockAlerts.push({ product: item.product, name: item.name, size: item.size, color: item.color, left });
+    }
   }
 
   try {
@@ -143,6 +157,7 @@ async function createOrder({ customer, rawItems, customerInfo }) {
       statusHistory: [{ status: ORDER_STATUS.NEW, at: new Date(), note: 'Order placed by customer' }],
       isDemo: true,
     });
+    order.$locals.stockAlerts = stockAlerts;
     return order;
   } catch (err) {
     await rollback();

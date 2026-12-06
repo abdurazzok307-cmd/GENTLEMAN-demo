@@ -1,5 +1,8 @@
 import { Link, useLocation } from 'react-router-dom';
+import { Heart } from 'lucide-react';
 import { useUi } from '../context/UiContext';
+import { useShop } from '../context/ShopContext';
+import { haptic } from '../telegram/telegram';
 import { Rating, Reveal } from './ui';
 import { formatPrice, imageUrl, cx } from '../utils/format';
 
@@ -21,10 +24,12 @@ export function ProductLink({ product, className, children, ...rest }) {
 /** Product card: photo, name, rating with review count, price. */
 export function ProductCard({ product, className = '' }) {
   const { t, tr } = useUi();
+  const { isFavorite, toggleFavorite } = useShop();
   const soldOut = product.totalStock <= 0;
+  const favorite = isFavorite(product._id);
 
   return (
-    <article className={cx('group', className)}>
+    <article className={cx('group relative', className)}>
       <ProductLink product={product} className="block">
         <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-photo transition-shadow duration-300 ease-soft group-hover:shadow-lift">
           <img
@@ -47,6 +52,19 @@ export function ProductCard({ product, className = '' }) {
           {product.oldPrice > product.price && <span className="whitespace-nowrap text-[11px] text-sub line-through">{formatPrice(product.oldPrice)}</span>}
         </div>
       </ProductLink>
+      {/* Sits over the photo but outside the link, so a tap likes the product instead of opening it. */}
+      <button
+        type="button"
+        aria-label={t('fav.toggle')}
+        aria-pressed={favorite}
+        onClick={() => {
+          haptic.tap();
+          toggleFavorite(product._id);
+        }}
+        className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/85 text-ink shadow-sm backdrop-blur transition duration-200 hover:bg-white active:scale-90"
+      >
+        <Heart key={String(favorite)} size={17} className={cx(favorite && 'animate-bump fill-sale text-sale')} />
+      </button>
     </article>
   );
 }

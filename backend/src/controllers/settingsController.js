@@ -24,6 +24,7 @@ const publicView = (s) => ({
   banners: s.banners,
   currency: s.currency,
   lowStockThreshold: s.lowStockThreshold,
+  stockAlertThreshold: s.stockAlertThreshold ?? 2,
   demoMode: env.demoMode,
   demoAuthEnabled: env.demoAuthEnabled,
   demoStaffLogin: env.demoAuthEnabled && env.demoStaffLogin && !env.isProduction,
@@ -58,6 +59,11 @@ const update = asyncHandler(async (req, res) => {
     const n = Number(body.lowStockThreshold);
     if (!Number.isInteger(n) || n < 0 || n > 10000) throw new ApiError(400, 'Low-stock threshold must be a whole number ≥ 0');
     settings.lowStockThreshold = n;
+  }
+  if (body.stockAlertThreshold !== undefined) {
+    const n = Number(body.stockAlertThreshold);
+    if (!Number.isInteger(n) || n < 0 || n > 1000) throw new ApiError(400, 'Stock alert threshold must be a whole number ≥ 0');
+    settings.stockAlertThreshold = n;
   }
 
   if (body.banners !== undefined) {
