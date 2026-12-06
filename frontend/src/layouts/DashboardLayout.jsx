@@ -220,7 +220,7 @@ export function Panel({ title, action, children, className = '' }) {
   return (
     <section className={cx('card p-4 sm:p-5', className)}>
       {(title || action) && (
-        <div className="mb-3.5 flex items-center justify-between gap-3">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 className="text-sm font-bold">{title}</h2>
           {action}
         </div>

@@ -2,7 +2,7 @@
 // Everything about products/orders here is READ-ONLY by design. Texts: Uzbek / Russian.
 import { createContext, useContext, useMemo, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
-import { Activity, CheckCircle2, Clock, Copy, Download, History, KeyRound, Package, Pencil, Plus, Power, Receipt, ShoppingBag, UserCog, Users, Wallet, XCircle } from 'lucide-react';
+import { Activity, CheckCircle2, ChevronRight, Clock, Copy, Download, History, KeyRound, Package, Pencil, Plus, Power, Receipt, ShoppingBag, UserCog, Users, Wallet, XCircle } from 'lucide-react';
 import api, { errorMessage } from '../../services/api';
 import { useUi } from '../../context/UiContext';
 import { useFetch } from '../../hooks/useFetch';
@@ -149,11 +149,17 @@ export function Overview() {
               <Panel title={tt("So'nggi buyurtmalar", 'Последние заказы')} action={more('/super/orders')}>
                 <ul className="divide-y divide-line">
                   {a.recentOrders.slice(0, 7).map((o) => (
-                    <li key={o.id} className="flex items-center gap-2 py-2 text-[13px]">
-                      <Link to={`/super/orders/${o.id}`} className="font-bold hover:text-gold-dark">{o.orderNumber}</Link>
-                      <span className="min-w-0 flex-1 truncate text-sub">{o.customerName}</span>
-                      <span className="whitespace-nowrap font-semibold">{formatCompact(o.total)}</span>
-                      <StatusBadge status={o.status} label={statusLabel(o.status)} />
+                    <li key={o.id}>
+                      <Link to={`/super/orders/${o.id}`} className="block py-2.5 text-[13px] transition hover:text-gold-dark">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold">{o.orderNumber}</span>
+                          <StatusBadge status={o.status} label={statusLabel(o.status)} />
+                        </div>
+                        <div className="mt-0.5 flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-sub">{o.customerName}</span>
+                          <span className="whitespace-nowrap font-semibold text-ink">{formatPrice(o.total)}</span>
+                        </div>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -208,7 +214,18 @@ export function Analytics() {
                   <Mini label={tt('Yakunlanish ulushi', 'Доля завершённых')} value={`${a.summary.completionRate}%`} />
                   <Mini label={tt('Bekor qilish ulushi', 'Доля отмен')} value={`${a.summary.cancellationRate}%`} />
                 </div>
-                <table className="table-base mt-4">
+                <ul className="mt-4 divide-y divide-line md:hidden">
+                  {a.statusBreakdown.map((s) => (
+                    <li key={s.status} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                      <span className="min-w-0">
+                        <StatusBadge status={s.status} label={statusLabel(s.status)} />
+                        <span className="mt-1 block text-xs text-sub">{s.count} {tt('ta', 'шт.')} · {a.summary.orders ? Math.round((s.count / a.summary.orders) * 1000) / 10 : 0}%</span>
+                      </span>
+                      <span className="whitespace-nowrap font-bold">{formatPrice(s.total)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <table className="table-base mt-4 hidden md:table">
                   <thead><tr><th>{tt('Holat', 'Статус')}</th><th>{tt('Buyurtmalar', 'Заказы')}</th><th>{tt('Ulush', 'Доля')}</th><th className="text-right">{tt('Summa', 'Сумма')}</th></tr></thead>
                   <tbody>
                     {a.statusBreakdown.map((s) => (
@@ -241,7 +258,22 @@ export function Analytics() {
                 <option value="stock">{tt("Qoldiq bo'yicha", 'По остатку')}</option>
               </Select>
             }>
-              <div className="overflow-x-auto">
+              <ul className="-mx-4 divide-y divide-line sm:-mx-5 md:hidden">
+                {rows.map((p) => (
+                  <li key={p.productId} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+                    <span className="w-8 shrink-0 text-center text-xs font-extrabold text-gold-dark">#{p.rank}</span>
+                    <div className="min-w-0 flex-1"><ProductCell p={p} /></div>
+                    <div className="shrink-0 text-right text-[13px]">
+                      <div className="whitespace-nowrap font-bold">{formatPrice(p.revenue)}</div>
+                      <div className="mt-0.5 flex items-center justify-end gap-1 text-xs text-sub">
+                        {p.unitsSold} {tt('dona', 'шт.')} ·
+                        {p.deleted ? <Badge>{tt("O'chirilgan", 'Удалён')}</Badge> : p.stock === 0 ? <Badge tone="red">{tt('Tugagan', 'Нет')}</Badge> : p.stock <= a.lowStockThreshold ? <Badge tone="amber">{p.stock}</Badge> : <span>{tt('qoldiq', 'ост.')} {p.stock}</span>}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="table-base min-w-[640px]">
                   <thead><tr><th>{tt("O'rin", 'Место')}</th><th>{tt('Mahsulot', 'Товар')}</th><th>{tt('Sotilgan', 'Продано')}</th><th>{tt('Tushum', 'Выручка')}</th><th>{tt('Qoldiq', 'Остаток')}</th></tr></thead>
                   <tbody>
@@ -261,7 +293,26 @@ export function Analytics() {
 
             <Panel title={tt('Davrning eng faol mijozlari', 'Лучшие клиенты за период')} className="mt-4">
               {c.topCustomers.length === 0 ? <p className="py-6 text-center text-sm text-sub">{tt("Bu davrda xarid bo'lmagan.", 'За период покупок нет.')}</p> : (
-                <div className="overflow-x-auto">
+                <>
+                <ul className="-mx-4 divide-y divide-line sm:-mx-5 md:hidden">
+                  {c.topCustomers.map((x) => (
+                    <li key={x.customerId}>
+                      <Link to={`/super/customers/${x.customerId}`} className="flex items-center gap-3 px-4 py-2.5 transition active:bg-muted sm:px-5">
+                        <Avatar name={x.name} size={34} />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-[14px] font-semibold">{x.name}</div>
+                          <div className="truncate text-xs text-sub">{x.phone || '—'}</div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="whitespace-nowrap text-[13px] font-bold">{formatPrice(x.spent)}</div>
+                          <div className="text-xs text-sub">{tt(`${x.orders} ta buyurtma`, `заказов: ${x.orders}`)}</div>
+                        </div>
+                        <ChevronRight size={16} className="shrink-0 text-sub" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden overflow-x-auto md:block">
                   <table className="table-base min-w-[520px]">
                     <thead><tr><th>{tt('Mijoz', 'Клиент')}</th><th>{tt('Telefon', 'Телефон')}</th><th>{tt('Buyurtmalar', 'Заказы')}</th><th>{tt('Xarid summasi', 'Сумма покупок')}</th><th>{tt('Oxirgi buyurtma', 'Последний заказ')}</th></tr></thead>
                     <tbody>
@@ -274,6 +325,7 @@ export function Analytics() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </Panel>
           </>
@@ -305,18 +357,47 @@ export function SalesReports() {
             </div>
             <div className="mt-4 grid gap-4 xl:grid-cols-2">
               <Panel title={a.range.granularity === 'hour' ? tt("Soatlar bo'yicha savdo", 'Продажи по часам') : tt("Kunlar bo'yicha savdo", 'Продажи по дням')} action={csvButton(() => downloadCsv(`gentleman-davr_${name}.csv`, [H.period, H.orders, H.cancelled, `${H.revenue} (UZS)`], a.series.map((d) => [d.label, d.orders, d.cancelled, d.revenue])))}>
-                <div className="max-h-[420px] overflow-auto">
+                <ul className="-mx-4 max-h-[420px] divide-y divide-line overflow-y-auto sm:-mx-5 md:hidden">
+                  {period.map((d) => (
+                    <li key={d.key} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px] sm:px-5">
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{d.label}</span>
+                        <span className="block text-xs text-sub">{d.orders} {tt('ta buyurtma', 'заказов')}{d.cancelled ? ` · ${d.cancelled} ${tt('bekor', 'отмен')}` : ''}</span>
+                      </span>
+                      <span className="whitespace-nowrap font-bold">{formatPrice(d.revenue)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden max-h-[420px] overflow-auto md:block">
                   <table className="table-base">
                     <thead className="sticky top-0 bg-surface"><tr><th>{H.period}</th><th>{H.orders}</th><th>{H.cancelled}</th><th className="text-right">{H.revenue}</th></tr></thead>
                     <tbody>
                       {period.map((d) => <tr key={d.key}><td>{d.label}</td><td>{d.orders}</td><td>{d.cancelled || '—'}</td><td className="whitespace-nowrap text-right font-semibold">{formatPrice(d.revenue)}</td></tr>)}
                     </tbody>
                   </table>
-                  {period.length === 0 && <EmptyState title={tt("Bu davrda savdo bo'lmagan", 'За период продаж нет')} />}
                 </div>
+                {period.length === 0 && <EmptyState title={tt("Bu davrda savdo bo'lmagan", 'За период продаж нет')} />}
               </Panel>
               <Panel title={tt("Kategoriyalar bo'yicha savdo", 'Продажи по категориям')} action={csvButton(() => downloadCsv(`gentleman-kategoriya_${name}.csv`, [H.category, H.units, `${H.revenue} (UZS)`, `${H.share} %`], a.salesByCategory.map((c) => [c.name, c.units, c.revenue, c.share])))}>
-                <table className="table-base">
+                <ul className="-mx-4 divide-y divide-line sm:-mx-5 md:hidden">
+                  {a.salesByCategory.map((c) => (
+                    <li key={c.categoryId || c.name} className="px-4 py-2.5 text-[13px] sm:px-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="min-w-0 truncate font-semibold">{c.name}</span>
+                        <span className="whitespace-nowrap font-bold">{formatPrice(c.revenue)}</span>
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-2 text-xs text-sub">
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-gold" style={{ width: `${Math.min(100, c.share)}%` }} /></span>
+                        <span className="whitespace-nowrap">{c.units} {tt('dona', 'шт.')} · {c.share}%</span>
+                      </div>
+                    </li>
+                  ))}
+                  <li className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-extrabold sm:px-5">
+                    <span>{tt('Jami', 'Итого')} · {a.summary.unitsSold} {tt('dona', 'шт.')}</span>
+                    <span className="whitespace-nowrap">{formatPrice(a.summary.revenue)}</span>
+                  </li>
+                </ul>
+                <table className="table-base hidden md:table">
                   <thead><tr><th>{H.category}</th><th>{H.units}</th><th>{H.share}</th><th className="text-right">{H.revenue}</th></tr></thead>
                   <tbody>
                     {a.salesByCategory.map((c) => <tr key={c.categoryId || c.name}><td className="font-semibold">{c.name}</td><td>{c.units}</td><td>{c.share}%</td><td className="whitespace-nowrap text-right font-semibold">{formatPrice(c.revenue)}</td></tr>)}
@@ -326,7 +407,19 @@ export function SalesReports() {
               </Panel>
             </div>
             <Panel title={`${tt("Mahsulotlar bo'yicha savdo", 'Продажи по товарам')} (${sold.length})`} className="mt-4" action={csvButton(() => downloadCsv(`gentleman-mahsulot_${name}.csv`, ['#', H.product, H.category, H.units, `${H.revenue} (UZS)`, H.stock], a.productPerformance.map((p) => [p.rank, p.name, p.category, p.unitsSold, p.revenue, p.stock ?? ''])))}>
-              <div className="overflow-x-auto">
+              <ul className="-mx-4 divide-y divide-line sm:-mx-5 md:hidden">
+                {sold.map((p) => (
+                  <li key={p.productId} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+                    <span className="w-6 shrink-0 text-center text-xs text-sub">{p.rank}</span>
+                    <div className="min-w-0 flex-1"><ProductCell p={p} /></div>
+                    <div className="shrink-0 text-right text-[13px]">
+                      <div className="whitespace-nowrap font-bold">{formatPrice(p.revenue)}</div>
+                      <div className="text-xs text-sub">{p.unitsSold} {tt('dona', 'шт.')}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="table-base min-w-[560px]">
                   <thead><tr><th>#</th><th>{H.product}</th><th>{H.units}</th><th>{tt("O'rtacha narx", 'Средняя цена')}</th><th className="text-right">{H.revenue}</th></tr></thead>
                   <tbody>
@@ -456,7 +549,42 @@ export function AdminManagement() {
       {error && <ErrorBox message={error} onRetry={reload} retryLabel={tt('Qayta urinish', 'Повторить')} />}
       <Panel className="!p-0">
         {loading && !data ? <PageLoader /> : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-line md:hidden">
+            {data?.admins.map((a) => (
+              <li key={a.id} className="px-4 py-3.5">
+                <div className="flex items-center gap-3">
+                  <Avatar src={a.avatar} name={a.fullName} size={42} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] font-semibold">{a.fullName}</div>
+                    <div className="truncate text-xs text-sub">@{a.username} · {tt('login', 'логин')}: <span className="font-mono">{a.login}</span></div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {a.isActive ? <Badge tone="green">{tt('Faol', 'Активен')}</Badge> : <Badge tone="red">{tt("O'chirilgan", 'Отключён')}</Badge>}
+                    {a.mustChangePassword && <Badge tone="amber">{tt('Vaqtinchalik parol', 'Врем. пароль')}</Badge>}
+                  </div>
+                </div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-muted px-3 py-2 text-[12px]">
+                  <div className="min-w-0"><dt className="text-sub">{tt('Telefon', 'Телефон')}</dt><dd className="truncate font-medium">{a.phone || '—'}</dd></div>
+                  <div className="min-w-0"><dt className="text-sub">{tt('Oxirgi kirish', 'Вход')}</dt><dd className="truncate font-medium">{a.lastLoginAt ? formatDateTime(a.lastLoginAt) : '—'}</dd></div>
+                  <div className="min-w-0 text-right"><dt className="text-sub">{tt('Amallar', 'Действий')}</dt><dd className="font-medium">{a.actions}</dd></div>
+                </dl>
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                  {[
+                    { icon: History, label: tt('Tarix', 'История'), onClick: () => openHistory(a) },
+                    { icon: Pencil, label: tt('Tahrir', 'Изменить'), onClick: () => { setFormError(''); setForm({ id: a.id, fullName: a.fullName, username: a.username || '', login: a.login, phone: a.phone || '' }); } },
+                    { icon: KeyRound, label: tt('Parol', 'Пароль'), onClick: () => setResetFor(a) },
+                    { icon: Power, label: a.isActive ? tt("O'chirish", 'Откл.') : tt('Yoqish', 'Вкл.'), onClick: () => toggle(a), tone: a.isActive ? 'text-danger' : 'text-ok' },
+                  ].map(({ icon: Icon, label, onClick, tone }) => (
+                    <button key={label} type="button" onClick={onClick} className={cx('flex flex-col items-center gap-1 rounded-lg border border-line py-2 text-[11px] font-semibold transition active:scale-95 active:bg-muted', tone || 'text-ink/80')}>
+                      <Icon size={16} /> {label}
+                    </button>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-base min-w-[840px]">
               <thead><tr><th>{tt('Admin', 'Админ')}</th><th>Login</th><th>{tt('Telefon', 'Телефон')}</th><th>{tt('Holat', 'Статус')}</th><th>{tt('Oxirgi kirish', 'Последний вход')}</th><th>{tt('Amallar soni', 'Действий')}</th><th className="text-right">{tt('Boshqarish', 'Управление')}</th></tr></thead>
               <tbody>
@@ -480,8 +608,9 @@ export function AdminManagement() {
                 ))}
               </tbody>
             </table>
-            {data?.admins.length === 0 && <EmptyState title={tt("Hali admin hisoblari yo'q", 'Аккаунтов админов пока нет')} />}
           </div>
+          {data?.admins.length === 0 && <EmptyState title={tt("Hali admin hisoblari yo'q", 'Аккаунтов админов пока нет')} />}
+          </>
         )}
       </Panel>
       <p className="mt-3 text-xs text-sub">{tt("Adminlar mahsulot, kategoriya, buyurtma va omborni boshqaradi. Ular bu bo'limga kira olmaydi, boshqa hisob yarata olmaydi va rolni o'zgartira olmaydi. Super admin hisobi bu ro'yxatda yo'q va bu yerdan o'zgartirilmaydi.", 'Админы управляют товарами, категориями, заказами и складом. Они не могут открыть этот раздел, создавать аккаунты и менять роли. Аккаунт супер-админа здесь не показан и не изменяется.')}</p>
@@ -556,31 +685,49 @@ export function ActivityLogs() {
           <option value="">{tt('Barcha amallar', 'Все действия')}</option>
           {actionTypes.map((t) => <option key={t} value={t}>{actionLabel(t)}</option>)}
         </Select>
-        <input type="date" className="input !w-auto !py-2" value={filters.from} onChange={(e) => set('from')(e.target.value)} aria-label={tt('Boshlanish sanasi', 'Дата с')} />
-        <input type="date" className="input !w-auto !py-2" value={filters.to} onChange={(e) => set('to')(e.target.value)} aria-label={tt('Tugash sanasi', 'Дата по')} />
+        <input type="date" className="input min-w-0 flex-1 basis-[calc(50%-0.25rem)] !py-2 sm:!w-auto sm:flex-none sm:basis-auto" value={filters.from} onChange={(e) => set('from')(e.target.value)} aria-label={tt('Boshlanish sanasi', 'Дата с')} />
+        <input type="date" className="input min-w-0 flex-1 basis-[calc(50%-0.25rem)] !py-2 sm:!w-auto sm:flex-none sm:basis-auto" value={filters.to} onChange={(e) => set('to')(e.target.value)} aria-label={tt('Tugash sanasi', 'Дата по')} />
       </div>
       {error && <ErrorBox message={error} onRetry={reload} retryLabel={tt('Qayta urinish', 'Повторить')} />}
       <Panel className="!p-0">
         {loading && !data ? <PageLoader /> : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-line md:hidden">
+            {data?.items.map((x) => (
+              <li key={x._id} className="flex gap-3 px-4 py-3">
+                <Avatar name={x.admin?.fullName || '?'} size={34} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[14px] font-semibold">{x.admin?.fullName || tt("O'chirilgan hisob", 'Удалённый аккаунт')}</span>
+                    <span className="shrink-0 text-[11px] text-sub">{formatDateTime(x.createdAt)}</span>
+                  </div>
+                  <div className="mt-1"><Badge>{actionLabel(x.actionType)}</Badge></div>
+                  {describe(x) !== actionLabel(x.actionType) && <p className="mt-1 text-[13px] leading-snug text-ink/80">{describe(x)}</p>}
+                  {x.entityType === 'ORDER' && x.entityId && <Link to={`/super/orders/${x.entityId}`} className="mt-1 inline-block text-[12.5px] font-bold text-gold-dark">{x.entityLabel} →</Link>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-base min-w-[760px]">
               <thead><tr><th>{tt('Sana va vaqt', 'Дата и время')}</th><th>{tt('Admin', 'Админ')}</th><th>{tt('Amal', 'Действие')}</th><th>{tt('Tavsif', 'Описание')}</th><th>{tt("Bog'liq obyekt", 'Объект')}</th></tr></thead>
               <tbody>
                 {data?.items.map((x) => (
                   <tr key={x._id}>
                     <td className="whitespace-nowrap text-sub">{formatDateTime(x.createdAt)}</td>
-                    <td><div className="font-semibold">{x.admin?.fullName || tt("O'chirilgan hisob", 'Удалённый аккаунт')}</div><div className="font-mono text-[11px] text-sub" title="ID">{x.admin?._id}</div></td>
+                    <td><div className="font-semibold">{x.admin?.fullName || tt("O'chirilgan hisob", 'Удалённый аккаунт')}</div><div className="text-[11.5px] text-sub">{x.admin ? `${x.admin.username ? `@${x.admin.username} · ` : ''}${x.admin.role === 'SUPER_ADMIN' ? tt('super admin', 'супер-админ') : tt('admin', 'админ')}` : ''}</div></td>
                     <td><Badge>{actionLabel(x.actionType)}</Badge></td>
                     <td>{describe(x)}</td>
                     <td className="whitespace-nowrap">
-                      {x.entityType === 'ORDER' && x.entityId ? <Link to={`/super/orders/${x.entityId}`} className="font-bold text-gold-dark hover:underline">{x.entityLabel}</Link> : x.entityId ? <span>{entity[x.entityType] || ''}<div className="font-mono text-[11px] text-sub">{x.entityId}</div></span> : '—'}
+                      {x.entityType === 'ORDER' && x.entityId ? <Link to={`/super/orders/${x.entityId}`} className="font-bold text-gold-dark hover:underline">{x.entityLabel}</Link> : x.entityId ? <span>{entity[x.entityType] || ''}{x.entityLabel && <div className="max-w-[200px] truncate text-[11.5px] text-sub">{x.entityLabel}</div>}</span> : '—'}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {data?.items.length === 0 && <EmptyState title={tt("Filtrlarga mos yozuv yo'q", 'Записей по фильтрам нет')} />}
           </div>
+          {data?.items.length === 0 && <EmptyState title={tt("Filtrlarga mos yozuv yo'q", 'Записей по фильтрам нет')} />}
+          </>
         )}
       </Panel>
       <Pagination page={page} pages={data?.pages} onChange={setPage} />
