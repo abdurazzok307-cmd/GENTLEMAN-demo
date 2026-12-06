@@ -195,6 +195,7 @@ async function suggestOutfits(input = {}) {
   const palette = PALETTES.includes(input.palette) ? input.palette : 'any';
   const budget = Number(input.budget) > 0 ? Number(input.budget) : 0;
   const baseId = isObjectId(input.baseProductId) ? String(input.baseProductId) : null;
+  const round = Math.min(20, Math.max(0, Math.floor(Number(input.round) || 0))); // "show other outfits" pages
 
   const products = await Product.find({ isActive: true, totalStock: { $gt: 0 } })
     .select('name slug images price oldPrice discountPercent colors variants rating soldCount category')
@@ -222,7 +223,7 @@ async function suggestOutfits(input = {}) {
   for (const slot of Object.keys(slots)) {
     slots[slot].sort((a, b) => b.score - a.score);
     // Office/evening never get clearly sporty items, and vice versa.
-    slots[slot] = slots[slot].filter((e) => e.score > -6).slice(0, 5);
+    slots[slot] = slots[slot].filter((e) => e.score > -6).slice(0, 6);
   }
   if (base) slots[base.slot] = [base];
 
@@ -266,15 +267,41 @@ async function suggestOutfits(input = {}) {
   }
 
   // Three outfits that differ in at least two pieces; the third one is the most affordable good option.
+  // Each "show other outfits" round skips every outfit shown in the earlier rounds.
   const differs = (a, b) => ['top', 'bottom', 'shoes', 'outer'].filter((s) => a.items[s]?.p._id !== b.items[s]?.p._id).length >= 2;
-  const picked = [];
-  for (const c of combos) {
-    if (picked.length === 2) break;
-    if (picked.every((x) => differs(x, c))) picked.push(c);
-  }
+  const keyOf = (c) => ['outer', 'top', 'bottom', 'shoes'].map((s) => c.items[s]?.p._id || '-').join('|');
   const goodEnough = combos.slice(0, Math.max(10, Math.ceil(combos.length * 0.3)));
-  const cheapest = goodEnough.filter((c) => picked.every((x) => differs(x, c))).sort((a, b) => a.total - b.total)[0];
-  if (cheapest) picked.push({ ...cheapest, cheap: true });
+  const used = new Map(); // product id -> how many times it was already shown
+  const pieces = (c) => Object.values(c.items).filter(Boolean).map((e) => String(e.p._id));
+  const pickRound = (seen) => {
+    const fresh = (c) => !seen.has(keyOf(c));
+    // Pieces already shown are pushed down, so the next round really brings new clothes.
+    const ranked = used.size
+      ? combos.map((c) => ({ c, s: c.score - 4 * pieces(c).reduce((n, id) => n + (used.get(id) || 0), 0) })).sort((a, b) => b.s - a.s).map((x) => x.c)
+      : combos;
+    const picked = [];
+    for (const c of ranked) {
+      if (picked.length === 2) break;
+      if (fresh(c) && picked.every((x) => differs(x, c))) picked.push(c);
+    }
+    const cheapest = goodEnough.filter((c) => fresh(c) && picked.every((x) => differs(x, c))).sort((a, b) => a.total - b.total)[0];
+    if (cheapest) picked.push({ ...cheapest, cheap: true });
+    return picked;
+  };
+  const seen = new Set();
+  let picked = [];
+  let shownRound = 0;
+  for (let r = 0; r <= round; r += 1) {
+    const next = pickRound(seen);
+    if (!next.length) break; // ran out of new outfits: keep the last full round
+    picked = next;
+    shownRound = r;
+    next.forEach((c) => {
+      seen.add(keyOf(c));
+      pieces(c).forEach((id) => used.set(id, (used.get(id) || 0) + 1));
+    });
+  }
+  const exhausted = shownRound < round;
 
   const titles = ['Asosiy obraz', 'Muqobil variant', 'Tejamkor variant'];
   const looks = picked.map((look, i) => {
@@ -288,7 +315,7 @@ async function suggestOutfits(input = {}) {
     };
   });
   const minTotal = looks.length ? Math.min(...looks.map((l) => l.total)) : 0;
-  return { looks, source: 'rules', overBudget, minTotal };
+  return { looks, source: 'rules', overBudget, minTotal, round: shownRound, exhausted };
 }
 
 module.exports = { suggestOutfits, OCCASIONS, SEASONS, PALETTES };
